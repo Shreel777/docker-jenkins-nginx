@@ -38,5 +38,21 @@ pipeline {
                 }
             }
         }
+
+       stage('Deploy Nginx') {
+       steps {
+          sh '''
+            docker pull shreel1928/jenkins-nginx:v1
+
+            docker stop nginx-deployed || true
+            docker rm nginx-deployed || true
+
+            docker run -d \
+                --name nginx-deployed \
+                -p 8087:80 \
+                shreel1928/jenkins-nginx:v1
+        '''
+    }
+}
     }
 }
