@@ -17,7 +17,7 @@ pipeline {
         stage('Build Docker Image') {
             steps {
                 echo 'Building Nginx Docker image'
-                sh 'docker build -t jenkins-nginx:v1 .'
+                sh 'docker build -t jenkins-nginx:${BUILD_NUMBER} .'
             }
         }
 
@@ -30,9 +30,9 @@ pipeline {
                 )]) {
                     sh '''
                         set +x
-                        docker tag jenkins-nginx:v1 $DOCKER_USER/jenkins-nginx:v1
+                        docker tag jenkins-nginx:${BUILD_NUMBER} $DOCKER_USER/jenkins-nginx:${BUILD_NUMBER}
                         echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
-                        docker push $DOCKER_USER/jenkins-nginx:v1
+                        docker push $DOCKER_USER/jenkins-nginx:${BUILD_NUMBER}
                         docker logout
                     '''
                 }
@@ -40,19 +40,27 @@ pipeline {
         }
 
        stage('Deploy Nginx') {
-       steps {
-          sh '''
-            docker pull shreel1928/jenkins-nginx:v1
+      steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'dockerhub-credentials',
+            usernameVariable: 'DOCKER_USER',
+            passwordVariable: 'DOCKER_PASS'
+        )]) {
+            sh '''
+                docker pull $DOCKER_USER/jenkins-nginx:${BUILD_NUMBER}
 
-            docker stop nginx-deployed || true
-            docker rm nginx-deployed || true
+                docker stop nginx-deployed || true
+                docker rm nginx-deployed || true
 
-            docker run -d \
-                --name nginx-deployed \
-                -p 8087:80 \
-                shreel1928/jenkins-nginx:v1
-        '''
-    }
-}
+                docker run -d \
+                    --name nginx-deployed \
+                    -p 8087:80 \
+                    $DOCKER_USER/jenkins-nginx:${BUILD_NUMBER}
+             '''
+     }  
+
+     }
+     }
+
     }
 }
