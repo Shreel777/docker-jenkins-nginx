@@ -1,10 +1,23 @@
 pipeline {
     agent any
 
+    options {
+        skipDefaultCheckout true
+    }
+
     stages {
-        stage('Hello') {
+
+        stage('Checkout') {
             steps {
-                echo 'Welcome to Jenkins CI/CD Pipeline!'
+                echo 'Downloading source code from GitHub'
+                checkout scm
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                echo 'Building Nginx Docker image'
+                sh 'docker build -t jenkins-nginx:v1 .'
             }
         }
     }
